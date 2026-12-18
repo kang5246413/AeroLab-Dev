@@ -229,13 +229,13 @@ function App(){
           </div>}
         </section>
         <section className="panel">
-          <div className="missions" role="group" aria-label="切换任务">{missions.map(m=>
+          {mode!=='tower'&&<div className="missions" role="group" aria-label="切换任务">{missions.map(m=>
             <button key={m.id} onClick={()=>select(m.id)} aria-pressed={m.id===task}>任务 0{m.id}</button>
-          )}</div>
+          )}</div>}
           <div className="heading"><h1>{heading}</h1>
             {(mode==='workshop'||mode==='tunnel')&&<button className="reset" onClick={()=>{resetAnswer();setDesign(mission.initial);setWind(30)}}><Icon k="reset"/>重置</button>}
           </div>
-          <p className="target">{mode==='tunnel'?'观察迎角改变时的升力与气流分离。':mission.target}</p>
+          <p className="target">{mode==='tower'?'从塔台内部观察跑道、风向与飞行准备状态。':mode==='tunnel'?'观察迎角改变时的升力与气流分离。':mission.target}</p>
           {mode==='base'&&<>
             <div className="runway-icon" aria-hidden="true"><div/><Icon k="flight"/><div/></div>
             <div className="grid">
@@ -246,10 +246,10 @@ function App(){
             <button className="primary" onClick={()=>navigate('workshop')}>进入设计工坊<Icon k="arrow"/></button>
           </>}
           {mode==='tower'&&<>
-            <div className="tower-status"><div><span>当前任务</span><strong>任务 0{task}</strong></div><div><span>跑道状态</span><strong className="good">可用 · 200 m</strong></div><div><span>风况</span><strong>{mission.headwind?`逆风 ${mission.headwind} m/s`:'无风'}</strong></div><div><span>管制提示</span><strong>{primary.passed?'航线清空':'等待试飞验证'}</strong></div></div>
-            <div className="tower-brief"><h2>塔台学习任务</h2><p>塔台把任务目标转成可观察的飞行条件。先看跑道长度、障碍高度、载荷和风况，再决定要调整哪一个飞机参数。</p><ul><li>跑道长度决定可用的加速距离</li><li>障碍高度决定离地后的爬升要求</li><li>风速和载荷会改变飞机需要的升力</li></ul></div>
-            <div className="tower-brief"><h2>值班流程</h2><ol><li>观察落地窗外的跑道和风向</li><li>核对当前任务的障碍与载荷</li><li>把异常现象交给设计工坊或风洞验证</li><li>确认试飞结果后记录飞行档案</li></ol></div>
-            <div className="tower-brief tower-observe"><h2>内部观察台</h2><div><span>雷达扫描</span><strong className="good">正常</strong></div><div><span>跑道视线</span><strong className="good">清晰</strong></div><div><span>当前飞机</span><strong>橙机 · {design.area} m² 机翼</strong></div></div>
+            <div className="tower-status"><div><span>塔台状态</span><strong className="good">值守中</strong></div><div><span>跑道状态</span><strong className="good">可用 · 200 m</strong></div><div><span>当前风况</span><strong>{mission.headwind?`逆风 ${mission.headwind} m/s`:'无风'}</strong></div><div><span>安全间隔</span><strong>已确认</strong></div></div>
+            <div className="tower-brief"><h2>塔台观察重点</h2><p>塔台负责把机场环境变成飞行决策。观察跑道是否畅通，确认风向和障碍，再把飞机交给设计工坊或试飞跑道。</p><ul><li>跑道长度决定可用的加速距离</li><li>障碍高度决定离地后的爬升要求</li><li>风向和载荷会改变需要的升力</li></ul></div>
+            <div className="tower-brief"><h2>值班流程</h2><ol><li>观察落地窗外的跑道与风向标</li><li>确认跑道、障碍和安全间隔</li><li>遇到异常时前往设计工坊或虚拟风洞</li><li>准备完成后进入极限试飞</li></ol></div>
+            <div className="tower-brief tower-observe"><h2>内部设备</h2><div><span>雷达扫描</span><strong className="good">正常</strong></div><div><span>落地窗视线</span><strong className="good">清晰</strong></div><div><span>风向标</span><strong>{mission.headwind?'逆风':'静风'}</strong></div><div><span>通信台</span><strong className="good">在线</strong></div></div>
             <div className="buttons"><button className="secondary" onClick={()=>navigate('workshop')}>去设计工坊</button><button className="primary" onClick={()=>navigate('flight')}>开始试飞<Icon k="flight"/></button></div>
           </>}
           {mode==='workshop'&&<>

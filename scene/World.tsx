@@ -148,7 +148,6 @@ function TowerInterior({design}:SceneProps) {
       <mesh><cylinderGeometry args={[1.3,1.3,.18,8]}/><meshLambertMaterial color="#ffc450"/></mesh>
       <mesh position={[0,.65,0]} rotation-z={-.45}><boxGeometry args={[.12,1.3,3.4]}/><meshLambertMaterial color="#59c2d4"/></mesh>
     </group>
-    <group position={[0,-1.72,5.5]}><Plane area={design.area} color={orange}/></group>
   </>
 }
 function register(i:number,x:number,t:number){return Math.sin(1.17*x+i+2*t)*.7+.4*Math.cos(2.1*x+i*2+t)}
