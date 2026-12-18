@@ -1,5 +1,5 @@
 // 四人共用的接口。长度用 m，面积用 m²，时间用 s，质量用 kg，速度用 m/s，角度用度。
-export type Mode = 'base' | 'workshop' | 'tunnel' | 'flight'
+export type Mode = 'base' | 'workshop' | 'tunnel' | 'flight' | 'tower'
 export type Design = { area: number; mass: number; power: number; alpha: number }
 export type Mission = {
   id: number; name: string; target: string; payload: number; headwind: number
