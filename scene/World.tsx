@@ -8,7 +8,8 @@ import { blocks, makeIsland, makePlane, makeRunway, makeWater } from './blocks'
 const pins = [
   {mode:'workshop', name:'设计工坊', point:new T.Vector3(-15,7,-9)},
   {mode:'tunnel', name:'虚拟风洞', point:new T.Vector3(15,8,-9)},
-  {mode:'flight', name:'极限试飞', point:new T.Vector3(3,.5,8)}
+  {mode:'flight', name:'极限试飞', point:new T.Vector3(3,.5,8)},
+  {mode:'tower', name:'机场塔台', point:new T.Vector3(0,12,-11)}
 ] as const
 const orange='#ff7427', blue='#117ff0'
 
@@ -143,10 +144,10 @@ function Airstrip({mission,primary,comparison,time}:SceneProps) {
 
 type CameraInput = {yaw:number; pitch:number; zoom:number}
 const home=(mode:Mode):CameraInput=>({
-  yaw:mode==='workshop'?.81:mode==='tunnel'?.14:mode==='flight'?.1:.29,
-  pitch:mode==='tunnel'?.12:mode==='flight'?.27:mode==='workshop'?.4:.59, zoom:1
+  yaw:mode==='workshop'?.81:mode==='tunnel'?.14:mode==='flight'?.1:mode==='tower'?.25:.29,
+  pitch:mode==='tunnel'?.12:mode==='flight'?.27:mode==='workshop'?.4:mode==='tower'?.34:.59, zoom:1
 })
-type RigProps=SceneProps & { rig:React.MutableRefObject<CameraInput>; labels:React.MutableRefObject<(HTMLButtonElement|null)[]> }
+type RigProps=SceneProps & { rig:React.MutableRefObject<CameraInput>; labels:React.MutableRefObject<(HTMLElement|null)[]> }
 function Rig({mode,primary,comparison,time,rig,labels}:RigProps){
   const {camera,size}=useThree()
   const pt=useMemo(()=>new T.Vector3(),[])
@@ -158,6 +159,7 @@ function Rig({mode,primary,comparison,time,rig,labels}:RigProps){
     target.set(0,2,0)
     if(mode==='workshop'){target.set(0,1.5,4);span=Math.max(17,10.6*ratio)}
     if(mode==='tunnel'){target.set(0,0,0);span=Math.max(18,10.2*ratio)}
+    if(mode==='tower'){target.set(0,5,-11);span=Math.max(16,10*ratio)}
     if(mode==='flight'){
       const p=atTime(primary,time), q=comparison?atTime(comparison,time):p
       const maxH=Math.max(p.height,q.height)
@@ -181,7 +183,7 @@ function Rig({mode,primary,comparison,time,rig,labels}:RigProps){
 export function World(props:SceneProps) {
   const {mode,resetView,onNavigate}=props
   const el=useRef<HTMLDivElement>(null), rig=useRef(home(mode))
-  const labels=useRef<(HTMLButtonElement|null)[]>([])
+  const labels=useRef<(HTMLElement|null)[]>([])
   const drag=useRef<{x:number;y:number}|null>(null)
   const [supported]=useState(()=>!!document.createElement('canvas').getContext('webgl2'))
   useEffect(()=>{rig.current=home(mode)},[mode,resetView])

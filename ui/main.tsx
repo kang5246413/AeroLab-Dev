@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { World } from '../scene/World'
-import { atTime, constrain, criticalAngle, keys, missions, ranges, simulate, totalMass, tunnel } from '../physics/flight'
+import { atTime, constrain, criticalAngle, keys, missions, ranges, runway, simulate, totalMass, tunnel } from '../physics/flight'
 import { ask, changes, diagnose, suggest } from '../coach/mentor'
 import type { Answer } from '../coach/mentor'
 import type { Design, Flight, Mode } from '../shared/types'
@@ -9,12 +9,13 @@ import { Chart } from './Chart'
 import gull from './gull.svg'
 import './style.css'
 
-const pages = { base:'实验基地', workshop:'设计工坊', tunnel:'虚拟风洞', flight:'极限试飞' }
+const pages = { base:'实验基地', workshop:'设计工坊', tunnel:'虚拟风洞', flight:'极限试飞', tower:'机场塔台' }
 const symbols={
   base:'M3 8l9-5 9 5-9 5zM3 12l9 5 9-5M3 16l9 5 9-5',
   workshop:'M4 17l-1 4 4-1L20 7l-3-3zM14 7l3 3M4 4l5 5m6 6 5 5m-2-8 4 4-6 6-4-4M6 12l-4-4 6-6 4 4',
   tunnel:'M3 8h13a3 3 0 1 0-3-3M2 12h17a2.5 2.5 0 1 0-2.5-2.5M5 16h9a3 3 0 1 1-3 3',
   flight:'M2 15l8-5V4a2 2 0 0 1 4 0v6l8 5v2l-8-2v4l3 2v1l-5-1-5 1v-1l3-2v-4l-8 2z',
+  tower:'M5 21h14M7 21V9h10v12M4 9h16M9 5h6v4H9zM12 2v3',
   archive:'M3 4h18v5H3zM5 9v11h14V9M10 13h4',
   arrow:'M4 12h16m-6-6 6 6-6 6',
   reset:'M3 4v6h6M3 10a9 9 0 1 1 1 8',
@@ -62,6 +63,46 @@ function MetricTable({a,b}:{a:Flight;b?:Flight}){
     </tbody>
   </table>
 }
+function ReplayReadout({a,b,time}:{a:Flight;b?:Flight;time:number}){
+  const rows = [
+    ['位置', (f:Flight)=>`${atTime(f,time).x.toFixed(1)} m`],
+    ['高度', (f:Flight)=>`${atTime(f,time).height.toFixed(1)} m`],
+    ['升力', (f:Flight)=>`${Math.round(atTime(f,time).lift)} N`],
+    ['能耗', (f:Flight)=>`${Math.round(atTime(f,time).energy)} kJ`]
+  ] as const
+  const flights = [a,...(b?[b]:[])]
+  return <div className={'replay-readout '+(b?'compare':'single')} aria-label="回放即时读数">
+    <div className="readout-title"><strong>回放即时读数</strong><span>t = {time.toFixed(1)} s</span></div>
+    <div className="readout-head"><span>当前状态</span><span><i className="dot"/>原始</span>{b&&<span><i className="dot blue"/>对照</span>}</div>
+    {rows.map(([label,value])=><div className="readout-row" key={label}><span>{label}</span>{flights.map((f,i)=><strong key={i}>{value(f)}</strong>)}</div>)}
+  </div>
+}
+function LearningGuide({mission,design,flight}:{mission:typeof missions[number];design:Design;flight:Flight}){
+  const mass=totalMass(design,mission)
+  const stalled=design.alpha>criticalAngle
+  const liftRatio=100*flight.end.lift/(mass*9.81)
+  const goal=mission.obstacle>0
+    ? `需要在 ${runway} 米跑道内离地，并在终点保持高于 ${mission.obstacle} 米，才有足够的爬升余量。`
+    : `需要在 ${runway} 米跑道内离地，才能把有限的跑道长度留给加速和起飞。`
+  const action=stalled
+    ? `当前迎角为 ${design.alpha}°，已经超过 ${criticalAngle}° 临界值。先降低迎角，让气流重新附着，再比较升力变化。`
+    : `当前迎角为 ${design.alpha}°，处在${design.alpha===criticalAngle?'临界':'未失速'}状态。可以小步调整参数，观察离地距离和终点高度如何变化。`
+  return <section className="learning-guide" aria-label="设计工坊学习说明">
+    <article className="learning-card">
+      <h2>为什么要这样做？</h2>
+      <p>{goal}{action}</p>
+    </article>
+    <article className="learning-card factors">
+      <h2>由哪些因素造成的？</h2>
+      <ul>
+        <li><strong>机翼面积</strong>决定可产生升力的面积，同时每增加 1 m² 会增加 11 kg 机翼质量。</li>
+        <li><strong>迎角</strong>在 {criticalAngle}° 前通常能增加升力，超过临界值会发生气流分离并失速。</li>
+        <li><strong>速度与风速</strong>会改变动压，速度加倍时升力约变为 4 倍，逆风也会帮助加速气流。</li>
+        <li><strong>质量、载荷和功率</strong>共同决定加速、离地和爬升能力。本次总质量为 {mass} kg，末端升力约为重量的 {liftRatio.toFixed(0)}%。</li>
+      </ul>
+    </article>
+  </section>
+}
 function App(){
   const [mode,setMode]=useState<Mode>('base')
   const [task,setTask]=useState(1)
@@ -90,7 +131,7 @@ function App(){
   const final=time>=duration
   const inFlight=mode==='flight'
   const modeName=pages[mode]
-  const heading=mode==='base'?mission.name:mode==='workshop'?'定制你的飞机':mode==='tunnel'?'气流与迎角':comparison?'双机对照':'试飞记录'
+  const heading=mode==='base'?mission.name:mode==='workshop'?'定制你的飞机':mode==='tunnel'?'气流与迎角':mode==='tower'?'机场塔台':comparison?'双机对照':'试飞记录'
   const failure=diagnose(primary,mission)
   useEffect(()=>{
     if(location.protocol!=='file:')fetch('/api/mentor').then(r=>r.json()).then(v=>setEnabled(!!v.enabled)).catch(()=>{})
@@ -160,7 +201,7 @@ function App(){
     '从蓝顶机库开始，给橙色飞机换一副机翼。跑道只有 200 米，看看它能不能飞起来。',
     '这架飞机推力充足，升力却很小。进风洞试试把迎角从 21° 慢慢调低。',
     '这次多了 500 kg 货物。先算算翼载荷，再想想如何给爬升留出距离。'
-  ][task-1]:mode==='tunnel'?(calibrated.stalled?'气流开始分离。注意迎角增大时，升力系数反而下降了。':'保持机翼面积和迎角不变，把风速加倍。观察升力会变成原来的几倍。'):
+  ][task-1]:mode==='tower'?'塔台负责观察跑道、风向和飞机状态。先确认任务，再把飞机送到风洞或跑道进行实验。':mode==='tunnel'?(calibrated.stalled?'气流开始分离。注意迎角增大时，升力系数反而下降了。':'保持机翼面积和迎角不变，把风速加倍。观察升力会变成原来的几倍。'):
     inFlight&&comparison?'蓝机改动为'+changes(design,comparison.design)+'。两架飞机使用相同载荷和风速。':failure
   return <>
     <header><div className="wrap top">
@@ -204,9 +245,15 @@ function App(){
             <p className="tip">点击岛上的建筑，或从工坊开始设计。</p>
             <button className="primary" onClick={()=>navigate('workshop')}>进入设计工坊<Icon k="arrow"/></button>
           </>}
+          {mode==='tower'&&<>
+            <div className="tower-status"><div><span>当前任务</span><strong>任务 0{task}</strong></div><div><span>跑道状态</span><strong className="good">可用 · 200 m</strong></div><div><span>风况</span><strong>{mission.headwind?`逆风 ${mission.headwind} m/s`:'无风'}</strong></div><div><span>管制提示</span><strong>{primary.passed?'航线清空':'等待试飞验证'}</strong></div></div>
+            <div className="tower-brief"><h2>塔台学习任务</h2><p>塔台把任务目标转成可观察的飞行条件。先看跑道长度、障碍高度、载荷和风况，再决定要调整哪一个飞机参数。</p><ul><li>跑道长度决定可用的加速距离</li><li>障碍高度决定离地后的爬升要求</li><li>风速和载荷会改变飞机需要的升力</li></ul></div>
+            <div className="buttons"><button className="secondary" onClick={()=>navigate('workshop')}>去设计工坊</button><button className="primary" onClick={()=>navigate('flight')}>开始试飞<Icon k="flight"/></button></div>
+          </>}
           {mode==='workshop'&&<>
             <div className="controls">{keys.map(range)}</div>
             <div className="strip">总质量 {totalMass(design,mission)} kg <em/> 翼载荷 {(totalMass(design,mission)/design.area).toFixed(1)} kg/m²</div>
+            <LearningGuide mission={mission} design={design} flight={primary}/>
             <div className="buttons"><button className="secondary" onClick={()=>navigate('tunnel')}>进风洞</button>
             <button className="primary" onClick={()=>launch()}>开始试飞<Icon k="flight"/></button></div>
           </>}
@@ -223,6 +270,7 @@ function App(){
           </>}
           {inFlight&&<>
             <MetricTable a={primary} b={comparison}/>
+            <ReplayReadout a={primary} b={comparison} time={time}/>
             <div className="results" aria-live="polite">
               <span className={primary.passed?'good':'warn'}>橙机 · {primary.reason}</span>
               {comparison&&<span className={comparison.passed?'good':'warn'}>蓝机 · {comparison.reason}</span>}
