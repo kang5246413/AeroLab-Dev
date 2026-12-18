@@ -122,6 +122,35 @@ function WindTunnel({design,windSpeed}:SceneProps) {
     </points>
   </>
 }
+function TowerInterior({design}:SceneProps) {
+  const room=useMemo(()=>blocks(b=>{
+    b(0,-3,0,26,.3,18,'#405b6b')
+    b(0,5,-8,26,16,.35,'#234358')
+    b(-13,5,0,.35,16,18,'#315b6b'); b(13,5,0,.35,16,18,'#315b6b')
+    b(0,-1.5,-7.7,24,8.2,.18,'#0e2e43')
+    for(let i=-4;i<=4;i++)b(i*2.35,0,-7.45,1.8,6.4,.12,'#49a7c2')
+    for(let i=-5;i<=5;i++)b(i*2.35,0,-7.7,.12,8.2,.28,'#e7dcae')
+    b(0,4.3,-7.65,25,.25,.3,'#ffc450')
+    for(const x of [-8,-2,4,10]){
+      b(x,-2.25,1.9,4.5,.22,2.4,'#6c4938')
+      b(x,-2.02,1.9,4.1,.12,2,'#243a4e')
+      b(x,-2.02,.75,2.9,.18,.08,'#39aac5')
+      b(x,-1.82,.75,1.1,.14,.65,'#ffc450')
+    }
+    b(-10,-2.25,-1.6,4.3,.22,2.4,'#6c4938'); b(-10,-2.02,-1.6,3.9,.12,2,'#243a4e')
+    for(let i=0;i<5;i++)b(-11.3+i*.65,-1.85,-1.6,.42,.35,.32,i%2?'#ffcf59':'#43b8d0')
+  }),[])
+  const radar=useRef<T.Group>(null)
+  useFrame((_,dt)=>{if(radar.current)radar.current.rotation.y+=dt*.8})
+  return <>
+    <Batch mesh={room}/>
+    <group ref={radar} position={[0,2.1,-3.8]}>
+      <mesh><cylinderGeometry args={[1.3,1.3,.18,8]}/><meshLambertMaterial color="#ffc450"/></mesh>
+      <mesh position={[0,.65,0]} rotation-z={-.45}><boxGeometry args={[.12,1.3,3.4]}/><meshLambertMaterial color="#59c2d4"/></mesh>
+    </group>
+    <group position={[0,-1.72,5.5]}><Plane area={design.area} color={orange}/></group>
+  </>
+}
 function register(i:number,x:number,t:number){return Math.sin(1.17*x+i+2*t)*.7+.4*Math.cos(2.1*x+i*2+t)}
 
 function Airstrip({mission,primary,comparison,time}:SceneProps) {
@@ -159,7 +188,7 @@ function Rig({mode,primary,comparison,time,rig,labels}:RigProps){
     target.set(0,2,0)
     if(mode==='workshop'){target.set(0,1.5,4);span=Math.max(17,10.6*ratio)}
     if(mode==='tunnel'){target.set(0,0,0);span=Math.max(18,10.2*ratio)}
-    if(mode==='tower'){target.set(0,5,-11);span=Math.max(16,10*ratio)}
+    if(mode==='tower'){target.set(0,0,-1);span=Math.max(18,11*ratio)}
     if(mode==='flight'){
       const p=atTime(primary,time), q=comparison?atTime(comparison,time):p
       const maxH=Math.max(p.height,q.height)
@@ -212,7 +241,7 @@ export function World(props:SceneProps) {
         <directionalLight position={[18,9,-14]} intensity={.35} color="#a6d4ff"/>
         <Rig {...props} rig={rig} labels={labels}/>
         <Suspense fallback={null}>
-          {mode==='flight'?<Airstrip {...props}/>:mode==='tunnel'?<WindTunnel {...props}/>:<Island {...props}/>}
+          {mode==='flight'?<Airstrip {...props}/>:mode==='tunnel'?<WindTunnel {...props}/>:mode==='tower'?<TowerInterior {...props}/>:<Island {...props}/>} 
         </Suspense>
       </Canvas>
     </div>:<div className="unsupported">当前浏览器未启用 WebGL 2。仍可用参数面板和数据曲线完成实验。</div>}

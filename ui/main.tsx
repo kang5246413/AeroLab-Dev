@@ -248,6 +248,8 @@ function App(){
           {mode==='tower'&&<>
             <div className="tower-status"><div><span>当前任务</span><strong>任务 0{task}</strong></div><div><span>跑道状态</span><strong className="good">可用 · 200 m</strong></div><div><span>风况</span><strong>{mission.headwind?`逆风 ${mission.headwind} m/s`:'无风'}</strong></div><div><span>管制提示</span><strong>{primary.passed?'航线清空':'等待试飞验证'}</strong></div></div>
             <div className="tower-brief"><h2>塔台学习任务</h2><p>塔台把任务目标转成可观察的飞行条件。先看跑道长度、障碍高度、载荷和风况，再决定要调整哪一个飞机参数。</p><ul><li>跑道长度决定可用的加速距离</li><li>障碍高度决定离地后的爬升要求</li><li>风速和载荷会改变飞机需要的升力</li></ul></div>
+            <div className="tower-brief"><h2>值班流程</h2><ol><li>观察落地窗外的跑道和风向</li><li>核对当前任务的障碍与载荷</li><li>把异常现象交给设计工坊或风洞验证</li><li>确认试飞结果后记录飞行档案</li></ol></div>
+            <div className="tower-brief tower-observe"><h2>内部观察台</h2><div><span>雷达扫描</span><strong className="good">正常</strong></div><div><span>跑道视线</span><strong className="good">清晰</strong></div><div><span>当前飞机</span><strong>橙机 · {design.area} m² 机翼</strong></div></div>
             <div className="buttons"><button className="secondary" onClick={()=>navigate('workshop')}>去设计工坊</button><button className="primary" onClick={()=>navigate('flight')}>开始试飞<Icon k="flight"/></button></div>
           </>}
           {mode==='workshop'&&<>
