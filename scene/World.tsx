@@ -10,6 +10,7 @@ const pins = [
   {mode:'tunnel', name:'虚拟风洞', point:new T.Vector3(15,8,-9)},
   {mode:'flight', name:'极限试飞', point:new T.Vector3(3,.5,8)}
 ] as const
+const towerLabel = {name:'机场塔台', point:new T.Vector3(0,12,-11)}
 const orange='#ff7427', blue='#117ff0'
 
 function Batch({mesh}:{mesh:T.InstancedMesh}) {
@@ -146,7 +147,7 @@ const home=(mode:Mode):CameraInput=>({
   yaw:mode==='workshop'?.81:mode==='tunnel'?.14:mode==='flight'?.1:.29,
   pitch:mode==='tunnel'?.12:mode==='flight'?.27:mode==='workshop'?.4:.59, zoom:1
 })
-type RigProps=SceneProps & { rig:React.MutableRefObject<CameraInput>; labels:React.MutableRefObject<(HTMLButtonElement|null)[]> }
+type RigProps=SceneProps & { rig:React.MutableRefObject<CameraInput>; labels:React.MutableRefObject<(HTMLElement|null)[]> }
 function Rig({mode,primary,comparison,time,rig,labels}:RigProps){
   const {camera,size}=useThree()
   const pt=useMemo(()=>new T.Vector3(),[])
@@ -167,7 +168,7 @@ function Rig({mode,primary,comparison,time,rig,labels}:RigProps){
     camera.zoom=size.width*zoom/span
     camera.position.set(Math.sin(yaw)*Math.cos(pitch)*120,Math.sin(pitch)*120,Math.cos(yaw)*Math.cos(pitch)*120).add(target)
     camera.lookAt(target);camera.updateProjectionMatrix();camera.updateMatrixWorld()
-    if(mode==='base')pins.forEach((pin,i)=>{
+    if(mode==='base')[...pins,towerLabel].forEach((pin,i)=>{
       const el=labels.current[i]
       if(!el)return
       pt.copy(pin.point).project(camera)
@@ -181,7 +182,7 @@ function Rig({mode,primary,comparison,time,rig,labels}:RigProps){
 export function World(props:SceneProps) {
   const {mode,resetView,onNavigate}=props
   const el=useRef<HTMLDivElement>(null), rig=useRef(home(mode))
-  const labels=useRef<(HTMLButtonElement|null)[]>([])
+  const labels=useRef<(HTMLElement|null)[]>([])
   const drag=useRef<{x:number;y:number}|null>(null)
   const [supported]=useState(()=>!!document.createElement('canvas').getContext('webgl2'))
   useEffect(()=>{rig.current=home(mode)},[mode,resetView])
@@ -217,6 +218,7 @@ export function World(props:SceneProps) {
     {mode==='base' && supported && pins.map((p,i)=>
       <button className={'pin pin'+i} key={p.mode} ref={v=>{labels.current[i]=v}}
         onClick={()=>onNavigate(p.mode)}><span/>{p.name}</button>)}
+    {mode==='base' && supported && <span className="pin pin3" ref={v=>{labels.current[3]=v}}><span/>{towerLabel.name}</span>}
     <div className="camera-tools">
       <button aria-label="放大场景" onClick={()=>zoom(1.2)}>+</button>
       <button aria-label="缩小场景" onClick={()=>zoom(1/1.2)}>−</button>
